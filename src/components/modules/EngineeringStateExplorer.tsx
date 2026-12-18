@@ -63,7 +63,13 @@ export const EngineeringStateExplorer: React.FC = () => {
       ]);
 
       if (sumResult.data) setSummary(sumResult.data);
-      if (obsResult.data?.length) setObservations(obsResult.data);
+      // A successful live response is authoritative even when the list is empty.
+      // Never retain stale repositories after a scope change or an empty audit result.
+      if (obsResult.source === 'LIVE_AUDIT_API' && Array.isArray(obsResult.data)) {
+        setObservations(obsResult.data);
+      } else if (obsResult.source === 'SESSION_OBSERVATION' && Array.isArray(obsResult.data)) {
+        setObservations(obsResult.data);
+      }
       setSourceProvenance(obsResult.source === 'LIVE_AUDIT_API' ? 'LIVE_AUDIT_API' : obsResult.data?.length ? 'SESSION_OBSERVATION' : 'AWAITING_AUDIT');
 
       if (sumResult.error || obsResult.error) {
@@ -77,6 +83,10 @@ export const EngineeringStateExplorer: React.FC = () => {
     }
   }, []);
 
+  // Collect a fresh audit observation whenever the explorer is opened.
+  useEffect(() => {
+    void loadData(false);
+  }, [loadData]);
 
   // Inspect deployment service
   const handleInspectDeployment = async (depId: string) => {
